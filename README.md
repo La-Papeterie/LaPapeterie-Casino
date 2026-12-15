@@ -102,11 +102,7 @@ Le mod ne déclare aucune commande ni fichier de configuration : les échanges s
 
 ### 🖼️ Qualité des textures
 
-> **Réaliste** : toutes les textures sont redessinées de zéro en 512 px (formes, matières et relief dessinés, rien n'est repris des anciennes textures), dans `lapapeterie_quality/realistic/`.
-
-Les textures sont en **64x64 par défaut** (qualité Moyenne). Avec [La Papeterie - Qualité](https://github.com/La-Papeterie/LaPapeterie-Qualite), chaque joueur choisit la qualité de ce mod : très basse (16x16), basse (32x32), moyenne (64x64), haute (128x128), très haute (256x256) ou ultra (512x512).
-Les textures d'origine sont gardées dans `src/main/resources/lapapeterie_quality/very_low/` (16x16) et `low/` (32x32) ; une texture faite à la main pour un niveau se range dans `lapapeterie_quality/<niveau>/assets/...`. Les autres niveaux sont générés par La Papeterie - Qualité.
-Pour repasser une texture ajoutée en 64x64 : `java tools/Upscale64.java .` (l'original est sauvegardé automatiquement dans le bon niveau).
+Les textures livrées dans le mod sont en **64x64**. Pour une autre définition, ajoutez un pack de ressources **La Papeterie** (dépôt [LaPapeterie-Packs](https://github.com/La-Papeterie/LaPapeterie-Packs), section Releases) : **Low 32x32**, **High 128x128**, **Very High 256x256** ou **Ultra 512x512**. Ils couvrent tous les mods La Papeterie ; un seul suffit.
 
 ## 🛠️ Compiler depuis les sources
 
