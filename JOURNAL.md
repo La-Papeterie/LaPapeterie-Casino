@@ -2,6 +2,12 @@
 
 Entrées les plus récentes en haut. Voir `CLAUDE.md` : lire après chaque pull, compléter après chaque push.
 
+## 20/12/2026 - Yahiito - 1.2.5
+
+- Modèles refaits (Forge et Fabric) : cuvette de roulette (rebord, 37 cases et numéros qui tournent, moyeu), rails rembourrés en gradins, pieds tournés, chaises. Hitbox et fonctionnement inchangés.
+- Aucune texture ajoutée. `textures/gui/roulette_wheel.png` n'est plus utilisée.
+- **Pas testé en jeu** : seuls la compilation et un aperçu hors jeu des tables et chaises (pas de la roue) ont été faits.
+
 ## Reprise du journal (historique récent tiré de git)
 
 - 15/12/2026 - Yahiito : Casino 1.2.4 : version Fabric

@@ -95,46 +95,14 @@ public class BigTableRenderer implements BlockEntityRenderer<TableBlockEntity> {
 
     // --------------------------------------------------------------- chaises
 
-    private static final net.minecraft.resources.ResourceLocation WOOD = new net.minecraft.resources.ResourceLocation("minecraft", "textures/block/dark_oak_planks.png"),
-            CLOTH = new net.minecraft.resources.ResourceLocation("minecraft", "textures/block/red_wool.png"),
-            GOLD = new net.minecraft.resources.ResourceLocation("minecraft", "textures/block/gold_block.png");
-
-    /** Chaise de casino (pieds dorés, assise et dossier rembourrés) ; le dossier est du côté opposé à la table. */
     private static void chair(PoseStack ps, MultiBufferSource buf, int light, float x, float z, float yaw) {
         ps.pushPose();
         ps.translate(x, 0, -z);
         ps.scale(1 / S, 1, 1 / S);
         ps.mulPose(Axis.YP.rotation(yaw));
-        VertexConsumer wood = buf.getBuffer(RenderType.entityCutoutNoCull(WOOD));
-        for (int dx = -1; dx <= 1; dx += 2)
-            for (int dz = -1; dz <= 1; dz += 2)
-                box(ps, wood, light, dx * 5 - 1, 0, dz * 5 - 1, dx * 5 + 1, 6, dz * 5 + 1);
-        box(ps, wood, light, -6, 6, -6, 6, 7, 6);
-        box(ps, wood, light, -6, 7, 4, 6, 17, 6);
-        VertexConsumer cloth = buf.getBuffer(RenderType.entityCutoutNoCull(CLOTH));
-        box(ps, cloth, light, -5.5f, 7, -5.5f, 5.5f, 8, 4);
-        box(ps, cloth, light, -5, 8, 3.5f, 5, 16, 4);
-        VertexConsumer gold = buf.getBuffer(RenderType.entityCutoutNoCull(GOLD));
-        box(ps, gold, light, -6.2f, 16.6f, 3.8f, 6.2f, 17.4f, 6.2f);
+        for (TableGeometry.Quad q : TableGeometry.chair())
+            emit(ps, buf.getBuffer(RenderType.entityCutoutNoCull(q.tex().loc())), q.v(), q.nx(), q.ny(), q.nz(), q.color(), light);
         ps.popPose();
-    }
-
-    private static void box(PoseStack ps, VertexConsumer vc, int light, float x0, float y0, float z0, float x1, float y1, float z1) {
-        Matrix4f m = ps.last().pose();
-        Matrix3f n = ps.last().normal();
-        float[][] f = {
-                {x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 1, 0},
-                {x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0, -1, 0},
-                {x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, 0, 0, -1},
-                {x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1, 0, 0, 1},
-                {x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1, -1, 0, 0},
-                {x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0, 1, 0, 0}};
-        float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-        for (float[] q : f)
-            for (int i = 0; i < 4; i++)
-                vc.vertex(m, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).color(255, 255, 255, 255)
-                        .uv(uv[i][0] * 0.75f, uv[i][1] * 0.75f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                        .normal(n, q[12], q[13], q[14]).endVertex();
     }
 
     // --------------------------------------------------------------- objets

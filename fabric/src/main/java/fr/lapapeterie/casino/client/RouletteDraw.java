@@ -10,24 +10,17 @@ import fr.lapapeterie.casino.table.TableKind;
 import fr.minevegas.casino.RouletteRenderGeometry;
 import fr.lapapeterie.casino.table.RouletteWheel;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /** Rendu de la grande table de roulette : tapis de mise, jetons posés et roue MineVegas qui tourne en direct. */
 final class RouletteDraw {
@@ -36,6 +29,7 @@ final class RouletteDraw {
     static final ResourceLocation BOARD = new ResourceLocation(CasinoMod.MODID, "textures/gui/roulette_board.png");
     private static final ResourceLocation BOARD_TABLE = new ResourceLocation(CasinoMod.MODID, "textures/gui/roulette_board_table.png");
     private static final ResourceLocation WHEEL = new ResourceLocation("roulettecasino", "textures/entity/roulette_wheel.png");
+    private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "textures/block/gold_block.png");
     private static final float S = TableKind.SCALE;
     /** Centre de la roue sur la table (pixels) et agrandissement de la roue MineVegas. */
     static final float WX = 10, WZ = 16, WS = 1.45f;
@@ -88,33 +82,27 @@ final class RouletteDraw {
 
     // -------------------------------------------------------------------- roue
 
-    private static List<BakedQuad>[] bowl;
-    private static int[][] bowlOffset;
-    private static boolean bowlTried;
-
-    private static final ResourceLocation DISC = new ResourceLocation(CasinoMod.MODID, "textures/gui/roulette_wheel.png");
-    private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "textures/block/gold_block.png");
     private static final float DR = 9.4f, DY = 13.4f;
+    private static final float POCKET_IN = 5.6f, POCKET_OUT = 7.6f;
+    private static final int RED = 0xFFB81C24, BLACK = 0xFF17171B, GREEN = 0xFF0E8A3A;
 
     /** Repère : 1 unité = 1 bloc, origine au centre de la roue (comme le rendu MineVegas). */
     static void wheel(PoseStack ps, MultiBufferSource buf, int light, float rest, int number, double t) {
-        rim(ps, buf, light);
+        bowl(ps, buf, light);
         double w = number < 0 ? rest : RouletteWheel.wheel(rest, number, t);
         ps.pushPose();
         ps.mulPose(new Quaternionf().rotationY((float) w));
-        VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(DISC));
-        Matrix4f m = ps.last().pose();
-        Matrix3f n = ps.last().normal();
-        float r = DR / 16, y = DY / 16;
-        float[][] v = {{-r, -r, 0, 0}, {-r, r, 0, 1}, {r, r, 1, 1}, {r, -r, 1, 0}};
-        for (float[] p : v)
-            vc.vertex(m, p[0], y, p[1]).color(255, 255, 255, 255).uv(p[2], p[3]).overlayCoords(OverlayTexture.NO_OVERLAY)
-                    .uv2(light).normal(n, 0, 1, 0).endVertex();
+        pockets(ps, buf, light);
+        numbers(ps, buf, light);
         VertexConsumer gold = buf.getBuffer(RenderType.entityCutout(GOLD));
         box(ps, gold, light, -0.8f, DY, -0.8f, 0.8f, DY + 2.6f, 0.8f);
         box(ps, gold, light, -0.3f, DY + 2.6f, -0.3f, 0.3f, DY + 3.4f, 0.3f);
         box(ps, gold, light, -2.6f, DY + 1.8f, -0.25f, 2.6f, DY + 2.3f, 0.25f);
         box(ps, gold, light, -0.25f, DY + 1.8f, -2.6f, 0.25f, DY + 2.3f, 2.6f);
+        for (int i = 0; i < 4; i++) { // pommeaux au bout des branches
+            float x = i == 0 ? 2.6f : i == 1 ? -2.6f : 0, z = i == 2 ? 2.6f : i == 3 ? -2.6f : 0;
+            box(ps, gold, light, x - 0.45f, DY + 1.6f, z - 0.45f, x + 0.45f, DY + 2.5f, z + 0.45f);
+        }
         ps.popPose();
         if (number < 0) return;
         double[] b = RouletteWheel.ball(rest, number, t);
@@ -128,31 +116,95 @@ final class RouletteDraw {
 
     private static final ResourceLocation WOOD = new ResourceLocation("roulettecasino", "textures/block/furniture_wood.png");
 
-    /** Cuvette en bois autour du plateau : paroi intérieure, rebord et flanc extérieur. */
-    private static void rim(PoseStack ps, MultiBufferSource buf, int light) {
-        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(WOOD));
-        Matrix4f m = ps.last().pose();
-        Matrix3f n = ps.last().normal();
-        float ri = (DR + 0.1f) / 16, ro = (DR + 2.4f) / 16, yb = 11.5f / 16, yt = (DY + 1.3f) / 16, yf = (DY - 0.05f) / 16;
-        int seg = 48;
-        for (int i = 0; i < seg; i++) {
-            double a0 = 2 * Math.PI * i / seg, a1 = 2 * Math.PI * (i + 1) / seg;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            float u0 = (float) i / seg * 4 % 1, u1 = u0 + 4f / seg;
-            // paroi intérieure
-            quad(vc, m, n, light, ri * c0, yf, ri * s0, ri * c1, yf, ri * s1, ri * c1, yt, ri * s1, ri * c0, yt, ri * s0, u0, u1, -c0, 0, -s0);
-            // rebord
-            quad(vc, m, n, light, ri * c0, yt, ri * s0, ri * c1, yt, ri * s1, ro * c1, yt, ro * s1, ro * c0, yt, ro * s0, u0, u1, 0, 1, 0);
-            // flanc
-            quad(vc, m, n, light, ro * c0, yt, ro * s0, ro * c1, yt, ro * s1, ro * c1, yb, ro * s1, ro * c0, yb, ro * s0, u0, u1, c0, 0, s0);
+    /** Cuvette fixe : flanc, moulure, rebord bombé, jonc doré, piste inclinée et déflecteurs. */
+    private static void bowl(PoseStack ps, MultiBufferSource buf, int light) {
+        VertexConsumer wood = buf.getBuffer(RenderType.entityCutoutNoCull(WOOD));
+        turned(ps, wood, light, 0xFFFFFFFF, 11.9f, 11.5f, 11.9f, 12.3f, 11.6f, 12.7f, 11.6f, DY + 0.7f,
+                11.9f, DY + 1.1f, 11.7f, DY + 1.6f, 11.1f, DY + 1.85f, 10.5f, DY + 1.6f);
+        turned(ps, wood, light, 0xFF9A7A66, 10.3f, DY + 1.3f, DR + 0.05f, DY - 0.05f);
+        VertexConsumer gold = buf.getBuffer(RenderType.entityCutoutNoCull(GOLD));
+        turned(ps, gold, light, 0xFFFFFFFF, 10.5f, DY + 1.6f, 10.3f, DY + 1.3f);
+        turned(ps, gold, light, 0xFFFFFFFF, 11.95f, 12.3f, 11.65f, 12.7f);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * i / 4, d = 0.07;
+            // losange posé sur la piste inclinée
+            face(ps, gold, light, 0xFFFFFFFF, 0, 1, 0,
+                    polar(10.3, a, DY + 1.45f), polar(9.95, a + d, DY + 1.05f), polar(9.6, a, DY + 0.45f), polar(9.95, a - d, DY + 1.05f));
         }
     }
 
-    private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, float x0, float y0, float z0, float x1, float y1, float z1,
-                             float x2, float y2, float z2, float x3, float y3, float z3, float u0, float u1, float nx, float ny, float nz) {
-        float[][] p = {{x0, y0, z0, u0, 1}, {x1, y1, z1, u1, 1}, {x2, y2, z2, u1, 0.8f}, {x3, y3, z3, u0, 0.8f}};
-        for (float[] v : p)
-            vc.vertex(m, v[0], v[1], v[2]).color(255, 255, 255, 255).uv(v[3], v[4]).overlayCoords(OverlayTexture.NO_OVERLAY)
+    /** Plateau tournant : 37 cases dans l'ordre réel, séparateurs dorés et cône central. */
+    private static void pockets(PoseStack ps, MultiBufferSource buf, int light) {
+        VertexConsumer paint = buf.getBuffer(RenderType.entityCutoutNoCull(TableGeometry.WHITE.loc()));
+        for (int i = 0; i < 37; i++) {
+            double a0 = (i - 0.5) * RouletteWheel.STEP, a1 = (i + 0.5) * RouletteWheel.STEP;
+            int n = RouletteWheel.ORDER[i];
+            int c = n == 0 ? GREEN : RouletteLayout.red(n) ? RED : BLACK;
+            int deep = 0xFF000000 | ((c >> 16 & 255) * 2 / 3) << 16 | ((c >> 8 & 255) * 2 / 3) << 8 | (c & 255) * 2 / 3;
+            sector(ps, paint, light, deep, POCKET_OUT, DY, POCKET_IN, DY, a0, a1);
+            sector(ps, paint, light, c, DR, DY, POCKET_OUT, DY, a0, a1);
+        }
+        VertexConsumer gold = buf.getBuffer(RenderType.entityCutoutNoCull(GOLD));
+        for (int i = 0; i < 37; i++) {
+            double a = (i + 0.5) * RouletteWheel.STEP;
+            face(ps, gold, light, 0xFFFFFFFF, (float) Math.cos(a), 0, (float) Math.sin(a),
+                    polar(POCKET_IN, a, DY), polar(POCKET_OUT, a, DY), polar(POCKET_OUT, a, DY + 0.3f), polar(POCKET_IN, a, DY + 0.3f));
+            sector(ps, gold, light, 0xFFFFFFFF, DR, DY + 0.03f, POCKET_OUT, DY + 0.03f, a - 0.008, a + 0.008);
+        }
+        turned(ps, gold, light, 0xFFFFFFFF, POCKET_OUT + 0.1f, DY + 0.05f, POCKET_OUT - 0.1f, DY + 0.05f);
+        turned(ps, gold, light, 0xFFFFFFFF, DR + 0.05f, DY + 0.05f, DR - 0.15f, DY + 0.05f);
+        turned(ps, gold, light, 0xFFFFFFFF, POCKET_IN, DY, POCKET_IN - 0.2f, DY + 0.55f, 4.8f, DY + 0.65f);
+        VertexConsumer wood = buf.getBuffer(RenderType.entityCutoutNoCull(WOOD));
+        turned(ps, wood, light, 0xFFFFFFFF, 4.8f, DY + 0.65f, 2, DY + 1.35f);
+        gold = buf.getBuffer(RenderType.entityCutoutNoCull(GOLD)); // le tampon est partagé : à redemander après le bois
+        turned(ps, gold, light, 0xFFFFFFFF, 2, DY + 1.35f, 1.4f, DY + 1.7f, 0, DY + 1.8f);
+    }
+
+    private static void numbers(PoseStack ps, MultiBufferSource buf, int light) {
+        Font font = Minecraft.getInstance().font;
+        float s = 0.105f / 16;
+        for (int i = 0; i < 37; i++) {
+            double a = i * RouletteWheel.STEP;
+            String txt = Integer.toString(RouletteWheel.ORDER[i]);
+            float[] p = polar((DR + POCKET_OUT) / 2, a, DY + 0.08f);
+            ps.pushPose();
+            ps.translate(p[0], p[1], p[2]);
+            ps.mulPose(new Quaternionf().rotationY((float) -a).rotateX((float) (Math.PI / 2)));
+            ps.scale(s, s, s);
+            font.drawInBatch(txt, -(font.width(txt) - 1) / 2f, -3.5f, 0xFFFFFFFF, false, ps.last().pose(), buf,
+                    Font.DisplayMode.POLYGON_OFFSET, 0, light);
+            ps.popPose();
+        }
+    }
+
+    /** Point à r pixels du centre, à l'angle a (0 = -z, comme la bille), en blocs. */
+    private static float[] polar(double r, double a, float y) {
+        return new float[]{(float) (r * Math.sin(a) / 16), y / 16, (float) (-r * Math.cos(a) / 16)};
+    }
+
+    /** Surface de révolution ; profil {rayon, y, rayon, y…} parcouru de l'extérieur vers le centre. */
+    private static void turned(PoseStack ps, VertexConsumer vc, int light, int color, float... p) {
+        int seg = 48;
+        for (int k = 0; k + 3 < p.length; k += 2)
+            for (int i = 0; i < seg; i++)
+                sector(ps, vc, light, color, p[k], p[k + 1], p[k + 2], p[k + 3], 2 * Math.PI * i / seg, 2 * Math.PI * (i + 1) / seg);
+    }
+
+    private static void sector(PoseStack ps, VertexConsumer vc, int light, int color, float r0, float y0, float r1, float y1,
+                               double a0, double a1) {
+        float len = (float) Math.hypot(y1 - y0, r0 - r1);
+        float nr = len == 0 ? 0 : (y1 - y0) / len, ny = len == 0 ? 1 : (r0 - r1) / len;
+        double am = (a0 + a1) / 2;
+        face(ps, vc, light, color, nr * (float) Math.sin(am), ny, -nr * (float) Math.cos(am),
+                polar(r0, a0, y0), polar(r0, a1, y0), polar(r1, a1, y1), polar(r1, a0, y1));
+    }
+
+    private static void face(PoseStack ps, VertexConsumer vc, int light, int color, float nx, float ny, float nz, float[]... p) {
+        Matrix4f m = ps.last().pose();
+        Matrix3f n = ps.last().normal();
+        for (int i = 0; i < 4; i++)
+            vc.vertex(m, p[i][0], p[i][1], p[i][2]).color(color >> 16 & 255, color >> 8 & 255, color & 255, 255)
+                    .uv(i == 1 || i == 2 ? 0.25f : 0, i > 1 ? 0.25f : 0).overlayCoords(OverlayTexture.NO_OVERLAY)
                     .uv2(light).normal(n, nx, ny, nz).endVertex();
     }
 
@@ -184,61 +236,5 @@ final class RouletteDraw {
                         .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, d[q + 20], d[q + 21], d[q + 22]).endVertex();
             }
         }
-    }
-
-    /** Cuvette fixe de la roue, reprise du modèle de bloc MineVegas (sans son meuble). */
-    @SuppressWarnings("unchecked")
-    private static void drawBowl(PoseStack ps, MultiBufferSource buf, int light) {
-        if (!bowlTried) {
-            bowlTried = true;
-            try { loadBowl(); } catch (Throwable e) { bowl = null; }
-        }
-        if (bowl == null) return;
-        VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
-        for (int p = 0; p < 4; p++) {
-            ps.pushPose();
-            ps.translate(bowlOffset[p][0] - 1, 0, bowlOffset[p][1] - 1);
-            for (BakedQuad q : bowl[p]) vc.putBulkData(ps.last(), q, 1, 1, 1, light, OverlayTexture.NO_OVERLAY);
-            ps.popPose();
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static void loadBowl() {
-        Block block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new ResourceLocation("roulettecasino", "roulette_table"));
-        if (block == null) return;
-        Property<?> part = block.getStateDefinition().getProperty("part");
-        if (!(part instanceof IntegerProperty ip)) return;
-        List<BakedQuad>[] out = new List[4];
-        int[][] off = new int[4][2];
-        var br = Minecraft.getInstance().getBlockRenderer();
-        for (int p = 0; p < 4; p++) {
-            BlockState st = block.defaultBlockState().setValue(ip, p);
-            var model = br.getBlockModel(st);
-            List<BakedQuad> all = new ArrayList<>();
-            for (Direction d : Direction.values()) all.addAll(model.getQuads(st, d, RandomSource.create(42)));
-            all.addAll(model.getQuads(st, null, RandomSource.create(42)));
-            int best = -1;
-            for (int o = 0; o < 4; o++) {
-                int dx = o & 1, dz = o >> 1;
-                List<BakedQuad> keep = new ArrayList<>();
-                for (BakedQuad q : all) if (inBowl(q, dx, dz)) keep.add(q);
-                if (keep.size() > best) { best = keep.size(); out[p] = keep; off[p][0] = dx; off[p][1] = dz; }
-            }
-        }
-        bowl = out;
-        bowlOffset = off;
-    }
-
-    /** Vrai si toute la face est dans la cuvette : au-dessus du plateau et à moins de 14 px du centre. */
-    private static boolean inBowl(BakedQuad q, int dx, int dz) {
-        int[] v = q.getVertices();
-        int stride = v.length / 4;
-        for (int i = 0; i < 4; i++) {
-            float x = Float.intBitsToFloat(v[i * stride]) + dx - 1, y = Float.intBitsToFloat(v[i * stride + 1]),
-                    z = Float.intBitsToFloat(v[i * stride + 2]) + dz - 1;
-            if (y < 10.5f / 16 || x * x + z * z > (14f / 16) * (14f / 16)) return false;
-        }
-        return true;
     }
 }

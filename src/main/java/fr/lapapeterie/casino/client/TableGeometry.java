@@ -150,6 +150,48 @@ public final class TableGeometry {
             q.add(new Quad(t, new float[]{xa, y1, za, u0, v0, xa, y0, za, u0, v1, xb, y0, zb, u1, v1, xb, y1, zb, u1, v0}, nx, 0, nz, color, glow));
         }
 
+        /** Rail rembourré en gradins : h[k] = hauteur à k pixels du bord. */
+        void rail(boolean[][] m, int[][] dd, float[] h, Tex t, int color) {
+            for (int k = 0; k < h.length; k++) {
+                int n = k;
+                top((x, z) -> m[x][z] && dd[x][z] == n, h[k], t, color, false);
+                if (k > 0) sides((x, z) -> m[x][z] && dd[x][z] >= n, Math.min(h[k - 1], h[k]), Math.max(h[k - 1], h[k]), t, color, false, 0);
+            }
+        }
+
+        /** Pièce tournée autour d'un axe vertical ; profil {y, rayon, y, rayon…} du bas vers le haut. */
+        void lathe(float cx, float cz, Tex t, int color, float... p) {
+            int seg = 16;
+            for (int k = 0; k + 3 < p.length; k += 2) {
+                float y0 = p[k], r0 = p[k + 1], y1 = p[k + 2], r1 = p[k + 3];
+                float len = (float) Math.hypot(y1 - y0, r0 - r1);
+                if (len == 0) continue;
+                float nr = (y1 - y0) / len, ny = (r0 - r1) / len;
+                for (int i = 0; i < seg; i++) {
+                    double a0 = Math.PI * 2 * i / seg, a1 = Math.PI * 2 * (i + 1) / seg;
+                    float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                    float u0 = i / (float) seg, u1 = (i + 1) / (float) seg;
+                    q.add(new Quad(t, new float[]{cx + r1 * c0, y1, cz + r1 * s0, u0, 0, cx + r0 * c0, y0, cz + r0 * s0, u0, 1,
+                            cx + r0 * c1, y0, cz + r0 * s1, u1, 1, cx + r1 * c1, y1, cz + r1 * s1, u1, 0},
+                            nr * (float) Math.cos((a0 + a1) / 2), ny, nr * (float) Math.sin((a0 + a1) / 2), color, false));
+                }
+            }
+        }
+
+        /** Pavé aux cotes libres (non arrondies au pixel). */
+        void cube(float x0, float y0, float z0, float x1, float y1, float z1, Tex t, int color) {
+            float[][] f = {
+                    {x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 1, 0},
+                    {x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0, -1, 0},
+                    {x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, 0, 0, -1},
+                    {x1, y0, z1, x0, y0, z1, x0, y1, z1, x1, y1, z1, 0, 0, 1},
+                    {x0, y0, z1, x0, y0, z0, x0, y1, z0, x0, y1, z1, -1, 0, 0},
+                    {x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0, 1, 0, 0}};
+            for (float[] s : f)
+                q.add(new Quad(t, new float[]{s[0], s[1], s[2], 0, 0.75f, s[3], s[4], s[5], 0.75f, 0.75f, s[6], s[7], s[8], 0.75f, 0, s[9], s[10], s[11], 0, 0},
+                        s[12], s[13], s[14], color, false));
+        }
+
         /** Pavé plein (pieds, socles). */
         void box(float x0, float y0, float z0, float x1, float y1, float z1, Tex t, int color) {
             int ix0 = Math.round(x0), ix1 = Math.round(x1), iz0 = Math.round(z0), iz1 = Math.round(z1);
@@ -164,6 +206,47 @@ public final class TableGeometry {
 
     private static float mod(float a, float m) { return ((a % m) + m) % m; }
 
+    // -------------------------------------------------------------- chaise
+
+    private static List<Quad> chair;
+
+    /** Chaise de casino autour de (0, 0), dossier vers les z négatifs (côté opposé à la table). */
+    static List<Quad> chair() {
+        if (chair != null) return chair;
+        B b = new B(0, 0);
+        Tex wood = vanilla("dark_oak_planks"), cloth = vanilla("red_wool"), gold = vanilla("gold_block");
+        int white = 0xFFFFFFFF;
+        for (int sx = -1; sx <= 1; sx += 2)
+            for (int sz = -1; sz <= 1; sz += 2) {
+                float x = sx * 4.1f, z = sz * 4.1f;
+                b.lathe(x, z, gold, white, 0, 0.75f, 0.8f, 0.6f);
+                b.lathe(x, z, wood, white, 0.8f, 0.55f, 2, 0.8f, 4.8f, 0.6f, 6, 1);
+            }
+        for (int s = -1; s <= 1; s += 2) {
+            b.cube(s * 4.1f - 0.3f, 2, -4.1f, s * 4.1f + 0.3f, 2.5f, 4.1f, wood, white);
+        }
+        b.cube(-4.1f, 2, -0.3f, 4.1f, 2.5f, 0.3f, wood, white);
+        // assise ronde : ceinture en bois, jonc doré et coussin bombé
+        b.lathe(0, 0, wood, white, 5.9f, 0, 5.9f, 5.8f, 6.9f, 6);
+        b.lathe(0, 0, gold, white, 6.9f, 6, 7.15f, 5.8f);
+        b.lathe(0, 0, cloth, white, 7.15f, 5.8f, 7.7f, 5.5f, 8.1f, 4.4f, 8.25f, 0);
+        // dossier : montants, panneau capitonné, traverse et pommeaux
+        for (int s = -1; s <= 1; s += 2) {
+            b.cube(s * 4.3f - 0.55f, 6.5f, -5.4f, s * 4.3f + 0.55f, 16.4f, -4.3f, wood, white);
+            b.lathe(s * 4.3f, -4.85f, gold, white, 16.4f, 0.4f, 16.9f, 0.85f, 17.5f, 0.7f, 17.9f, 0);
+        }
+        b.cube(-3.75f, 9.6f, -5.2f, 3.75f, 15.4f, -4.4f, cloth, white);
+        b.cube(-3, 10.4f, -4.4f, 3, 14.6f, -3.95f, cloth, white);
+        b.cube(-3.75f, 15.4f, -5.3f, 3.75f, 16.5f, -4.4f, wood, white);
+        b.cube(-3.75f, 15.75f, -4.4f, 3.75f, 16.05f, -4.25f, gold, white);
+        b.cube(-3.75f, 8.8f, -5.2f, 3.75f, 9.6f, -4.5f, wood, white);
+        return chair = b.q;
+    }
+
+    private static Tex vanilla(String name) {
+        return new Tex(new ResourceLocation("minecraft", "textures/block/" + name + ".png"), 0, 0, 1, 1, 16);
+    }
+
     // -------------------------------------------------------------- tables
 
     private static List<Quad> blackjack() {
@@ -177,14 +260,18 @@ public final class TableGeometry {
         Sel body = (x, z) -> m[x][z] && dd[x][z] >= 6;
         Sel foot = (x, z) -> m[x][z] && dd[x][z] == 3 && z < 22;
         // plateau
-        b.top(rim, 14.5f, WOOD, white, false);
-        b.sides(inside, 11, 14.5f, WOOD, white, false, 0);
-        b.top(felt, 13, FELT, white, false);
-        b.sides(felt, 13, 14.5f, WOOD, white, false, 0); // marche intérieure du boudin
+        b.rail(m, dd, new float[]{13.9f, 14.8f, 14.3f}, LEATHER, 0xFF8A4A34);
+        b.sides(inside, 11.2f, 11.8f, BRASS, white, false, 0.06f);
+        b.top((x, z) -> m[x][z] && dd[x][z] == 3, 13, BRASS, white, false);
+        b.sides(inside, 11, 13.9f, WOOD, white, false, 0);
+        b.top((x, z) -> felt.in(x, z) && dd[x][z] != 3, 13, FELT, white, false);
+        b.sides(felt, 13, 14.3f, WOOD, white, false, 0); // marche intérieure du boudin
         b.bottom(inside, 11, WOOD, 0xFFB0B0B0);
         // pied
         b.sides(body, 0, 11, WOOD_SIDE, white, false, 0);
         b.bottom(body, 0.01f, WOOD_SIDE, white);
+        b.sides(body, 0, 1.2f, BRASS, white, false, 0.3f);
+        b.sides(body, 9.6f, 10.4f, BRASS, white, false, 0.15f);
         // repose-pieds en laiton, à l'avant
         b.top(foot, 3.5f, BRASS, white, false);
         b.bottom(foot, 2.5f, BRASS, white);
@@ -208,9 +295,9 @@ public final class TableGeometry {
         Sel led = (x, z) -> m[x][z] && dd[x][z] == 4;
         Sel apron = (x, z) -> m[x][z] && dd[x][z] >= 7;
         // boudin en cuir noir
-        b.top(rim, 15, LEATHER, dark, false);
-        b.sides(inside, 11, 15, LEATHER, dark, false, 0);
-        b.sides(felt, 13, 15, LEATHER, dark, false, 0);
+        b.rail(m, dd, new float[]{14.2f, 15.2f, 15.4f, 14.5f}, LEATHER, dark);
+        b.sides(inside, 11, 14.2f, LEATHER, dark, false, 0);
+        b.sides(felt, 13, 14.5f, LEATHER, dark, false, 0);
         // tapis noir + bande LED violette
         b.top((x, z) -> felt.in(x, z) && !led.in(x, z), 13, BLACK, white, false);
         b.top(led, 13, BLACK, purple, true);
@@ -220,8 +307,9 @@ public final class TableGeometry {
         b.sides(apron, 9, 11, BLACK, white, false, 0);
         b.bottom(apron, 9, BLACK, white);
         for (int cx : new int[]{16, 48}) {
-            b.box(cx - 4, 1, 12, cx + 4, 9, 20, BLACK, white);
-            b.box(cx - 7, 0, 9, cx + 7, 1, 23, BRASS, 0xFFD8D8E0);
+            b.lathe(cx, 16, BRASS, 0xFFD8D8E0, 0, 7, 0.7f, 7, 1.3f, 5.8f, 1.3f, 3.6f);
+            b.lathe(cx, 16, BLACK, white, 1.3f, 3.6f, 2.4f, 2.8f, 6.6f, 2.5f, 8, 4, 9, 4.6f);
+            b.lathe(cx, 16, BRASS, white, 5.8f, 2.6f, 6.1f, 3.1f, 6.7f, 3.1f, 7, 2.6f);
         }
         return b.q;
     }
@@ -247,16 +335,19 @@ public final class TableGeometry {
         Sel rim = (x, z) -> m[x][z] && dd[x][z] < 4;
         Sel top = (x, z) -> m[x][z] && dd[x][z] >= 4;
         Sel apron = (x, z) -> m[x][z] && dd[x][z] >= 7;
-        b.top(rim, 15, LEATHER, dark, false);
-        b.sides(inside, 11, 15, LEATHER, dark, false, 0);
-        b.sides(top, 13, 15, LEATHER, dark, false, 0);
-        b.top(top, 13, FELT, felt, false);
+        b.rail(m, dd, new float[]{14.2f, 15.2f, 15.4f, 14.5f}, LEATHER, dark);
+        b.sides(inside, 11.2f, 11.8f, BRASS, white, false, 0.06f);
+        b.top((x, z) -> m[x][z] && dd[x][z] == 4, 13, BRASS, white, false);
+        b.sides(inside, 11, 14.2f, LEATHER, dark, false, 0);
+        b.sides(top, 13, 14.5f, LEATHER, dark, false, 0);
+        b.top((x, z) -> top.in(x, z) && dd[x][z] != 4, 13, FELT, felt, false);
         b.bottom(inside, 11, BLACK, white);
         b.sides(apron, 9, 11, BLACK, white, false, 0);
         b.bottom(apron, 9, BLACK, white);
         for (int cx : new int[]{14, 50}) {
-            b.box(cx - 4, 1, 12, cx + 4, 9, 20, BLACK, white);
-            b.box(cx - 7, 0, 9, cx + 7, 1, 23, BRASS, 0xFFD8D8E0);
+            b.lathe(cx, 16, BRASS, 0xFFD8D8E0, 0, 7, 0.7f, 7, 1.3f, 5.8f, 1.3f, 3.6f);
+            b.lathe(cx, 16, BLACK, white, 1.3f, 3.6f, 2.4f, 2.8f, 6.6f, 2.5f, 8, 4, 9, 4.6f);
+            b.lathe(cx, 16, BRASS, white, 5.8f, 2.6f, 6.1f, 3.1f, 6.7f, 3.1f, 7, 2.6f);
         }
         return b.q;
     }
