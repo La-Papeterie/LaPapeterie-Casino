@@ -67,7 +67,7 @@
 1. Préparez **Minecraft 1.20.1 avec Forge 47.x**.
 2. Téléchargez [`lapapeterie_casino-1.2.2.jar`](../../releases/latest) depuis les [Releases](../../releases).
 3. Placez le JAR dans `mods/` sur le serveur **et** les clients.
-4. Installez aussi [MineVegas Casino](https://modrinth.com/mod/minevegas-casino) 1.1.x et [La Papeterie - Économie](https://github.com/La-Papeterie/LaPapeterie-Economie).
+4. Installez aussi [MineVegas Casino](https://modrinth.com/mod/minevegas-casino) 1.1.x et [La Papeterie - Quality of Life](https://github.com/La-Papeterie/LaPapeterie-QualityOfLife) sur Fabric (il contient Économie), ou la dernière version Forge de [La Papeterie - Économie](https://github.com/La-Papeterie/LaPapeterie-Economie).
 
 ## 🎮 Prise en main
 
@@ -124,22 +124,18 @@ La Papeterie est une suite de mods développée par **Bready**, en collaboration
 
 | Mod | Auteur | Description |
 |---|---|---|
-| [La Papeterie - ArchitectureCraft](https://github.com/Bready214/LaPapeterie-ArchitectureCraft) | Bready | Portage 1.20.1 d'ArchitectureCraft : toits, colonnes, arches, fenêtres, escaliers… |
-| [La Papeterie - Casino](https://github.com/Bready214/LaPapeterie-Casino) | Bready | Jetons de casino et caisse de change pour MineVegas Casino. |
-| [La Papeterie - Multimédia and More](https://github.com/La-Papeterie/LaPapeterie-MultimediaAndMore) | Bready | Téléphones, ordinateurs, télévisions et écrans de cinéma avec un vrai navigateur (ex-MinePhone et CinemaTV). |
-| [La Papeterie - ColonyLife](https://github.com/Bready214/LaPapeterie-ColonyLife) | Bready | Citoyens MineColonies vivants : discussions par IA, mémoire, affinité. |
+| [La Papeterie - Quality of Life](https://github.com/La-Papeterie/LaPapeterie-QualityOfLife) | Bready, Yahiito | Un seul mod Fabric pour cinq modules : Multimédia and More (téléphones, ordinateurs, cinéma), PersoManager (personnage et vêtements), Économie (euros et banque), Véhicules (stations-service, radars) et Temps (saisons et météo). |
+| [La Papeterie - ArchitectureCraft](https://github.com/La-Papeterie/LaPapeterie-ArchitectureCraft) | Bready | Portage 1.20.1 d'ArchitectureCraft : toits, colonnes, arches, fenêtres, escaliers… |
+| [La Papeterie - Casino](https://github.com/La-Papeterie/LaPapeterie-Casino) | Bready | Jetons de casino et caisse de change pour MineVegas Casino. |
+| [La Papeterie - ColonyLife](https://github.com/La-Papeterie/LaPapeterie-ColonyLife) | Bready | Citoyens MineColonies vivants : discussions par IA, mémoire, affinité. |
 | [La Papeterie - EarthHudFix](https://github.com/Bready214/LaPapeterie-EarthHudFix) | Bready | Masque les lignes de debug d'Earth Platform quand l'écran F3 est fermé. |
-| [La Papeterie - Économie](https://github.com/La-Papeterie/LaPapeterie-Economie) | Yahiito | Euros, comptes bancaires, cartes bancaires avec code, distributeurs. |
-| [La Papeterie - Electricity](https://github.com/Bready214/LaPapeterie-Electricity) | Bready | Électricité réaliste : volts, ampères, câbles, générateurs, batteries et machines. |
+| [La Papeterie - Electricity](https://github.com/La-Papeterie/LaPapeterie-Electricity) | Bready | Électricité réaliste : volts, ampères, câbles, générateurs, batteries et machines. |
 | [La Papeterie - EssentialsX](https://github.com/La-Papeterie/LaPapeterie-EssentialsX) | Yahiito | Commandes essentielles (téléportation, admin, chat, modération) avec rôles et permissions. |
-| [La Papeterie - FlenixRoads](https://github.com/Bready214/LaPapeterie-FlenixRoads) | Bready | Portage 1.20.1 de FlenixRoads : routes à hauteur variable, peintures au sol, trottoirs. |
-| [La Papeterie - MalisisDoors](https://github.com/Bready214/LaPapeterie-MalisisDoors) | Bready | Portage 1.20.1 de MalisisDoors : portes animées et coulissantes, rideaux, digicode… |
+| [La Papeterie - FlenixRoads](https://github.com/La-Papeterie/LaPapeterie-FlenixRoads) | Bready | Portage 1.20.1 de FlenixRoads : routes à hauteur variable, peintures au sol, trottoirs. |
+| [La Papeterie - MalisisDoors](https://github.com/La-Papeterie/LaPapeterie-MalisisDoors) | Bready | Portage 1.20.1 de MalisisDoors : portes animées et coulissantes, rideaux, digicode… |
 | [La Papeterie - MTR](https://github.com/La-Papeterie/LaPapeterie-MTR) | Yahiito | Addon Minecraft Transit Railway : rails tout droit et rapides, styles de voie, rames, écrans et annonces de gare. |
 | [La Papeterie - NoCraft](https://github.com/La-Papeterie/LaPapeterie-NoCraft) | Yahiito | Désactivation des recettes de craft en jeu, par recette ou par mod. |
-| [La Papeterie - PersoManager](https://github.com/Bready214/LaPapeterie-PersoManager) | Bready | Création et personnalisation du personnage (taille, carrure, tête, couleur, nom RP). |
 | [La Papeterie - Qualité](https://github.com/La-Papeterie/LaPapeterie-Qualite) | Yahiito | Un seul écran pour choisir la qualité des textures de chaque mod, de 16x16 à 512x512. |
-| [La Papeterie - Temps](https://github.com/La-Papeterie/LaPapeterie-Temps) | Yahiito | Durée des journées réglable, soleil qui se couche plus tard l'été, calendrier du monde commun aux mods. |
-| [La Papeterie - Véhicules](https://github.com/La-Papeterie/LaPapeterie-Vehicules) | Yahiito | Addon Immersive Vehicles : stations-service, radars, avis de contravention, cartes grises. |
 | [La Papeterie - WorldGuard](https://github.com/La-Papeterie/LaPapeterie-WorldGuard) | Yahiito | Régions protégées avec flags, membres et règles pour chaque mod installé. |
 
 ## 📄 Crédits et licence

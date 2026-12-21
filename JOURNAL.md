@@ -2,6 +2,10 @@
 
 Entrées les plus récentes en haut. Voir `CLAUDE.md` : lire après chaque pull, compléter après chaque push.
 
+## 21/12/2026 - Documentation (Yahiito, avec Claude)
+
+- README : la suite présente La Papeterie - Quality of Life à la place des cinq mods réunis (Multimédia, PersoManager, Économie, Véhicules, Temps). Aucun changement de code.
+
 ## 20/12/2026 - Yahiito - 1.2.5
 
 - Modèles refaits (Forge et Fabric) : cuvette de roulette (rebord, 37 cases et numéros qui tournent, moyeu), rails rembourrés en gradins, pieds tournés, chaises. Hitbox et fonctionnement inchangés.
